@@ -10,29 +10,6 @@ const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + mi
  * word from the previous two words. The only deliberately fixed text
  * is the small collection of opening and transition anchors.
  */
-const GENERAL_CORPUS = [
-  "can you tell me where the other one went because i thought it was beside the door",
-  "when will we know if the room is ready and whether somebody moved the small table",
-  "tell the person that i might need the thing from the other side of the house",
-  "i was trying to remember what happened before the lights became quiet",
-  "do you think the next part is supposed to happen now or after everyone leaves",
-  "why is the little light turning on whenever nobody is looking at it",
-  "where did we put the thing that was here a minute ago",
-  "the other one was waiting near the window while the rest of the room stayed still",
-  "could you move the chair because the computer is trying to use the table",
-  "maybe we should ask somebody whether the answer is still in the same place",
-  "i heard something outside and then the whole hallway became very quiet",
-  "the cat sat beside the dog while the computer and phone waited near the banana",
-  "a chair was next to the spoon and the submarine was near the refrigerator",
-  "the keyboard was under the door while a sock sat beside the toaster and fish",
-  "the pillow was near the lamp and the remote was inside the backpack",
-  "the bicycle was beside the pizza while the clock watched the umbrella",
-  "the book and trophy were sitting near the bedroom kitchen basement and school",
-  "someone mentioned the bathroom garage mall forest beach rooftop and spaceship",
-  "i thought we were going to put everything back before the morning started",
-  "please tell me why the same thing keeps happening in a different order"
-].join(". ");
-
 const TOPIC_CORPUS = {
   gaming: [
     "the game was loading another level while the player waited beside the menu",
