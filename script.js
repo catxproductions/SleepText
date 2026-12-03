@@ -474,6 +474,10 @@ const NEURAL_MOOD_IDS = Object.keys(MOOD_WORDS);
 const NEURAL_LEVEL_IDS = ["mild", "nonsense", "what"];
 const NEURAL_LOCATION_IDS = Object.keys(LOCATION_WORDS);
 const NEURAL_OBJECT_IDS = Object.keys(OBJECT_WORDS);
+  if (!NEURAL_LOCATION_IDS.includes("none")) {
+    throw new Error("Neural location inputs must include the none category.");
+  }
+
 
 const NEURAL_EXPECTED_PARAMETER_COUNT = (() => {
   let count = NEURAL_VOCABULARY_SIZE * NEURAL_EMBEDDING_SIZE;
@@ -505,7 +509,10 @@ function setNeuralStatus(status) {
   };
 
   if (badge) badge.textContent = labels[status] || "NEURAL ENGINE";
-  if (neuralButton) neuralButton.setAttribute("aria-busy", String(status === "loading"));
+  if (neuralButton) {
+    neuralButton.setAttribute("aria-busy", String(status === "loading"));
+    neuralButton.disabled = status === "loading";
+  }
 
   if (!help) return;
   if (state.engine !== "neural") {
