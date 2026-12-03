@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111018">
+  <meta name="description" content="A procedural sleep-text generator. Pick a vibe and see what your half-asleep brain sends.">
+  <title>SleepText — Your brain has left the chat</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="moon" aria-hidden="true">☾</div>
+      <p class="eyebrow">A HIGHLY UNRELIABLE COMMUNICATION TOOL</p>
+      <h1>Sleep<span>Text</span></h1>
+      <p class="tagline">Your brain has left the chat. Your thumbs haven't.</p>
+    </header>
+
+    <section class="panel controls" aria-label="Message settings">
+      <div class="section-heading">
+        <span class="step">01</span>
+        <div><h2>How asleep are we?</h2><p>Choose your drowsiness level.</p></div>
+      </div>
+      <div class="choice-grid level-grid" data-group="level" role="group" aria-label="Drowsiness level">
+        <button class="choice level-choice" data-value="mild" aria-pressed="false"><span class="choice-title">Mild</span><span class="choice-note">Mostly functional</span></button>
+        <button class="choice level-choice" data-value="nonsense" aria-pressed="false"><span class="choice-title">Nonsense</span><span class="choice-note">Words are slipping</span></button>
+        <button class="choice level-choice" data-value="what" aria-pressed="false"><span class="choice-title">WHAT??</span><span class="choice-note">Keyboard possessed</span></button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-heading">
+        <span class="step">02</span>
+        <div><h2>What's the topic?</h2><p>Pick the general subject.</p></div>
+      </div>
+      <div class="choice-grid topic-grid" data-group="topic" role="group" aria-label="Topic">
+        <button class="choice" data-value="gaming" aria-pressed="false">🎮 Gaming</button>
+        <button class="choice" data-value="school" aria-pressed="false">📚 School</button>
+        <button class="choice" data-value="animals" aria-pressed="false">🐈 Animals</button>
+        <button class="choice" data-value="food" aria-pressed="false">🍕 Food</button>
+        <button class="choice" data-value="technology" aria-pressed="false">💻 Technology</button>
+        <button class="choice" data-value="friends" aria-pressed="false">🧍 Friends</button>
+        <button class="choice" data-value="dreams" aria-pressed="false">💭 Dreams</button>
+        <button class="choice" data-value="random" aria-pressed="false">🎲 Random</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-heading">
+        <span class="step">03</span>
+        <div><h2>Add some objects <span class="optional">OPTIONAL · MULTI-SELECT</span></h2><p>Pick a few things to confuse the message.</p></div>
+      </div>
+      <div class="choice-grid object-grid" data-group="objects" role="group" aria-label="Objects">
+        <button class="choice" data-value="cat" aria-pressed="false">🐈 Cat</button>
+        <button class="choice" data-value="computer" aria-pressed="false">🖥️ Computer</button>
+        <button class="choice" data-value="banana" aria-pressed="false">🍌 Banana</button>
+        <button class="choice" data-value="chair" aria-pressed="false">🪑 Chair</button>
+        <button class="choice" data-value="spoon" aria-pressed="false">🥄 Spoon</button>
+        <button class="choice" data-value="submarine" aria-pressed="false">🚢 Submarine</button>
+        <button class="choice" data-value="fridge" aria-pressed="false">🧊 Refrigerator</button>
+        <button class="choice" data-value="keyboard" aria-pressed="false">⌨️ Keyboard</button>
+        <button class="choice" data-value="door" aria-pressed="false">🚪 Door</button>
+        <button class="choice" data-value="sock" aria-pressed="false">🧦 Sock</button>
+        <button class="choice" data-value="toaster" aria-pressed="false">🍞 Toaster</button>
+        <button class="choice" data-value="fish" aria-pressed="false">🐟 Fish</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-heading">
+        <span class="step">04</span>
+        <div><h2>Where is this happening?</h2><p>Location is optional. Mystery is allowed.</p></div>
+      </div>
+      <div class="choice-grid location-grid" data-group="location" role="group" aria-label="Location">
+        <button class="choice" data-value="bedroom" aria-pressed="false">🛏️ Bedroom</button>
+        <button class="choice" data-value="kitchen" aria-pressed="false">🍽️ Kitchen</button>
+        <button class="choice" data-value="basement" aria-pressed="false">🕸️ Basement</button>
+        <button class="choice" data-value="school" aria-pressed="false">🏫 School</button>
+        <button class="choice" data-value="outside" aria-pressed="false">🌙 Outside</button>
+        <button class="choice" data-value="underwater" aria-pressed="false">🌊 Underwater</button>
+        <button class="choice" data-value="none" aria-pressed="false">❔ Nowhere / ???</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="section-heading">
+        <span class="step">05</span>
+        <div><h2>Set the mood</h2><p>What emotion is leaking into the text?</p></div>
+      </div>
+      <div class="choice-grid mood-grid" data-group="mood" role="group" aria-label="Mood">
+        <button class="choice" data-value="panicked" aria-pressed="false">😵 Panicked</button>
+        <button class="choice" data-value="worried" aria-pressed="false">😟 Worried</button>
+        <button class="choice" data-value="neutral" aria-pressed="false">😐 Neutral</button>
+        <button class="choice" data-value="happy" aria-pressed="false">😄 Happy</button>
+        <button class="choice" data-value="sad" aria-pressed="false">😢 Sad</button>
+        <button class="choice" data-value="scared" aria-pressed="false">😨 Scared</button>
+        <button class="choice" data-value="angry" aria-pressed="false">😠 Angry</button>
+      </div>
+    </section>
+
+    <section class="panel output-panel" aria-label="Generated sleep text">
+      <div class="output-topline"><span class="live-dot"></span> OUTGOING MESSAGE <span class="sleep-status" id="sleepStatus">AWAITING BRAIN ACTIVITY</span></div>
+      <div class="message" id="message" aria-live="polite">your sleep text will appear here when ur ready</div>
+      <div class="output-actions">
+        <button class="generate-button" id="generateButton" disabled>GENERATE SLEEP TEXT <span>↗</span></button>
+        <button class="secondary-button" id="copyButton" disabled> COPY </button>
+      </div>
+      <p class="hint" id="hint">Choose a drowsiness level, topic, and mood to begin.</p>
+    </section>
+    <footer><span>SleepText v1.0</span><span>100% locally generated · 0% coherent</span></footer>
+  </main>
+</body>
+</html>
