@@ -57,6 +57,7 @@ def read_records():
         if not isinstance(objects, list) or any(x not in OBJECTS for x in objects):
             raise SystemExit(f"Invalid objects on line {line_no}.")
         tokens = __import__("re").findall(r"[a-z']+|[.!?,]", text)[:MAX_TOKENS]
+        tokens = [{"." : "<PERIOD>", "?" : "<QUESTION>", "," : "<COMMA>", "!" : "<PERIOD>"} .get(token, token) for token in tokens]
         if len(tokens) >= 3:
             rows.append((row, tokens))
     if len(rows) < 30:
