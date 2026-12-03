@@ -1,4 +1,4 @@
-const state = { level: null, topic: null, objects: [], location: null, mood: null };
+const state = { engine: "algorithm", level: null, topic: null, objects: [], location: null, mood: null };
 const $ = (selector) => document.querySelector(selector);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
 const chance = (probability) => Math.random() < probability;
@@ -442,6 +442,411 @@ function sleepify(text, level) {
   return text.trim();
 }
 
+
+/*
+ * Neural engine foundation.
+ *
+ * Model bundle contract:
+ *   models/sleeptext-neural-v1.json
+ *   models/sleeptext-neural-v1.bin
+ *
+ * The JSON metadata contains:
+ *   format, version, architecture, embeddingDimensions,
+ *   vocabulary (exactly 512 tokens), and weightsFile.
+ *
+ * The binary contains Float32 values in this order:
+ *   1. 512 x 8 word-embedding table
+ *   2. For each dense layer: output-major weights, then biases
+ *
+ * The training/export pipeline will produce these assets in a later phase.
+ */
+const NEURAL_ARCHITECTURE = Object.freeze([83, 150, 160, 170, 180, 180, 170, 160, 150, 512]);
+const NEURAL_EMBEDDING_SIZE = 8;
+const NEURAL_VOCABULARY_SIZE = 512;
+const NEURAL_METADATA_URL = new URL("models/sleeptext-neural-v1.json", document.baseURI);
+const NEURAL_SPECIAL_TOKENS = [
+  "<UNK>", "<START>", "<END>", "<THOUGHT>",
+  "<PERIOD>", "<QUESTION>", "<COMMA>"
+];
+
+const NEURAL_TOPIC_IDS = Object.keys(TOPIC_CORPUS);
+const NEURAL_MOOD_IDS = Object.keys(MOOD_WORDS);
+const NEURAL_LEVEL_IDS = ["mild", "nonsense", "what"];
+const NEURAL_LOCATION_IDS = Object.keys(LOCATION_WORDS);
+const NEURAL_OBJECT_IDS = Object.keys(OBJECT_WORDS);
+
+const NEURAL_EXPECTED_PARAMETER_COUNT = (() => {
+  let count = NEURAL_VOCABULARY_SIZE * NEURAL_EMBEDDING_SIZE;
+  for (let i = 0; i < NEURAL_ARCHITECTURE.length - 1; i++) {
+    const inputSize = NEURAL_ARCHITECTURE[i];
+    const outputSize = NEURAL_ARCHITECTURE[i + 1];
+    count += inputSize * outputSize + outputSize;
+  }
+  return count;
+})();
+
+let neuralModel = null;
+let neuralLoadPromise = null;
+let neuralStatus = "not-loaded";
+let generationInProgress = false;
+
+function setNeuralStatus(status) {
+  neuralStatus = status;
+
+  const neuralButton = document.querySelector('.engine-choice[data-value="neural"]');
+  const badge = neuralButton && neuralButton.querySelector(".engine-badge");
+  const help = $("#engineHelp");
+
+  const labels = {
+    "not-loaded": "AUTO-LOAD",
+    loading: "LOADING",
+    ready: "READY",
+    unavailable: "MODEL PENDING"
+  };
+
+  if (badge) badge.textContent = labels[status] || "NEURAL ENGINE";
+  if (neuralButton) neuralButton.setAttribute("aria-busy", String(status === "loading"));
+
+  if (!help) return;
+  if (state.engine !== "neural") {
+    help.textContent = "Both engines use the same settings. Just choose one and generate.";
+  } else if (status === "loading") {
+    help.textContent = "Loading the neural model automatically. This only happens when you first choose this engine.";
+  } else if (status === "ready") {
+    help.textContent = "Neural Network is ready. Generation runs locally in this browser.";
+  } else if (status === "unavailable") {
+    help.textContent = "The trained neural model is not included in this build yet. Algorithm is still ready to use.";
+  } else {
+    help.textContent = "Choose Neural Network and SleepText will check for its model automatically.";
+  }
+}
+
+function validateNeuralMetadata(metadata) {
+  if (!metadata || metadata.format !== "sleeptext-neural-v1") {
+    throw new Error("Unsupported neural model format.");
+  }
+  if (!Array.isArray(metadata.architecture) ||
+      metadata.architecture.length !== NEURAL_ARCHITECTURE.length ||
+      metadata.architecture.some((size, index) => size !== NEURAL_ARCHITECTURE[index])) {
+    throw new Error("Neural model architecture does not match this SleepText version.");
+  }
+  if (metadata.embeddingDimensions !== NEURAL_EMBEDDING_SIZE) {
+    throw new Error("Neural model embedding size is incompatible.");
+  }
+  if (!Array.isArray(metadata.vocabulary) ||
+      metadata.vocabulary.length !== NEURAL_VOCABULARY_SIZE ||
+      metadata.vocabulary.some((token) => typeof token !== "string" || !token.trim())) {
+    throw new Error("Neural model vocabulary must contain exactly 512 valid tokens.");
+  }
+  if (new Set(metadata.vocabulary).size !== NEURAL_VOCABULARY_SIZE) {
+    throw new Error("Neural model vocabulary contains duplicate tokens.");
+  }
+  for (const token of NEURAL_SPECIAL_TOKENS) {
+    if (!metadata.vocabulary.includes(token)) {
+      throw new Error("Neural model is missing a required special token.");
+    }
+  }
+  if (typeof metadata.weightsFile !== "string" ||
+      !metadata.weightsFile ||
+      metadata.weightsFile.startsWith("/") ||
+      metadata.weightsFile.includes("..")) {
+    throw new Error("Neural model weight-file path is invalid.");
+  }
+}
+
+async function loadNeuralModel() {
+  const metadataResponse = await fetch(NEURAL_METADATA_URL, { cache: "force-cache" });
+  if (!metadataResponse.ok) {
+    throw new Error("Neural model metadata could not be loaded.");
+  }
+
+  const metadata = await metadataResponse.json();
+  validateNeuralMetadata(metadata);
+
+  const weightsUrl = new URL(metadata.weightsFile, NEURAL_METADATA_URL);
+  if (weightsUrl.origin !== NEURAL_METADATA_URL.origin) {
+    throw new Error("Neural model weights must be hosted with SleepText.");
+  }
+
+  const weightsResponse = await fetch(weightsUrl, { cache: "force-cache" });
+  if (!weightsResponse.ok) {
+    throw new Error("Neural model weights could not be loaded.");
+  }
+
+  const buffer = await weightsResponse.arrayBuffer();
+  const expectedBytes = NEURAL_EXPECTED_PARAMETER_COUNT * Float32Array.BYTES_PER_ELEMENT;
+  if (buffer.byteLength !== expectedBytes) {
+    throw new Error("Neural model weight file has an unexpected size.");
+  }
+
+  const parameters = new Float32Array(buffer);
+  for (let i = 0; i < parameters.length; i++) {
+    if (!Number.isFinite(parameters[i])) {
+      throw new Error("Neural model contains an invalid weight.");
+    }
+  }
+
+  const embeddingsLength = NEURAL_VOCABULARY_SIZE * NEURAL_EMBEDDING_SIZE;
+  const embeddings = parameters.subarray(0, embeddingsLength);
+  const layers = [];
+  let offset = embeddingsLength;
+
+  for (let i = 0; i < NEURAL_ARCHITECTURE.length - 1; i++) {
+    const inputSize = NEURAL_ARCHITECTURE[i];
+    const outputSize = NEURAL_ARCHITECTURE[i + 1];
+    const weightsLength = inputSize * outputSize;
+    const weights = parameters.subarray(offset, offset + weightsLength);
+    offset += weightsLength;
+    const biases = parameters.subarray(offset, offset + outputSize);
+    offset += outputSize;
+    layers.push({ inputSize, outputSize, weights, biases });
+  }
+
+  if (offset !== parameters.length) {
+    throw new Error("Neural model parameter layout is invalid.");
+  }
+
+  return {
+    metadata,
+    vocabulary: metadata.vocabulary,
+    wordToIndex: new Map(metadata.vocabulary.map((token, index) => [token, index])),
+    embeddings,
+    layers
+  };
+}
+
+async function ensureNeuralModel() {
+  if (neuralModel) return neuralModel;
+  if (neuralLoadPromise) return neuralLoadPromise;
+
+  setNeuralStatus("loading");
+  refreshReadyState();
+
+  neuralLoadPromise = loadNeuralModel()
+    .then((model) => {
+      neuralModel = model;
+      setNeuralStatus("ready");
+      return model;
+    })
+    .catch((error) => {
+      console.warn("SleepText neural model is not ready:", error);
+      setNeuralStatus("unavailable");
+      return null;
+    })
+    .finally(() => {
+      neuralLoadPromise = null;
+      refreshReadyState();
+    });
+
+  return neuralLoadPromise;
+}
+
+function writeNeuralEmbedding(vector, offset, token, model) {
+  const unknownId = model.wordToIndex.get("<UNK>");
+  const tokenId = model.wordToIndex.has(token) ? model.wordToIndex.get(token) : unknownId;
+  const embeddingOffset = tokenId * NEURAL_EMBEDDING_SIZE;
+  for (let i = 0; i < NEURAL_EMBEDDING_SIZE; i++) {
+    vector[offset + i] = model.embeddings[embeddingOffset + i];
+  }
+  return offset + NEURAL_EMBEDDING_SIZE;
+}
+
+function writeNeuralOneHot(vector, offset, choices, selected) {
+  const index = choices.indexOf(selected);
+  if (index >= 0) vector[offset + index] = 1;
+  return offset + choices.length;
+}
+
+function encodeNeuralInput(model, context, settings, position, sentenceStart, thoughtStart, previousPunctuation) {
+  const vector = new Float32Array(NEURAL_ARCHITECTURE[0]);
+  let offset = 0;
+
+  const previous = context.length > 1 ? context[context.length - 2] : "<START>";
+  const current = context.length ? context[context.length - 1] : "<START>";
+  offset = writeNeuralEmbedding(vector, offset, previous, model);
+  offset = writeNeuralEmbedding(vector, offset, current, model);
+
+  offset = writeNeuralOneHot(vector, offset, NEURAL_TOPIC_IDS, settings.topic || "random");
+  offset = writeNeuralOneHot(vector, offset, NEURAL_MOOD_IDS, settings.mood);
+  offset = writeNeuralOneHot(vector, offset, NEURAL_LEVEL_IDS, settings.level);
+  offset = writeNeuralOneHot(vector, offset, NEURAL_LOCATION_IDS, settings.location || "none");
+
+  for (const objectId of NEURAL_OBJECT_IDS) {
+    vector[offset++] = settings.objects.includes(objectId) ? 1 : 0;
+  }
+
+  vector[offset++] = Math.min(position / 40, 1);
+  vector[offset++] = sentenceStart ? 1 : 0;
+  vector[offset++] = thoughtStart ? 1 : 0;
+  vector[offset++] = previousPunctuation ? 1 : 0;
+
+  if (offset !== NEURAL_ARCHITECTURE[0]) {
+    throw new Error("SleepText neural input encoding does not match the 83-input architecture.");
+  }
+  return vector;
+}
+
+function softmax(logits) {
+  let maximum = -Infinity;
+  for (let i = 0; i < logits.length; i++) {
+    if (logits[i] > maximum) maximum = logits[i];
+  }
+
+  const probabilities = new Float32Array(logits.length);
+  let total = 0;
+  for (let i = 0; i < logits.length; i++) {
+    const value = Math.exp(logits[i] - maximum);
+    probabilities[i] = value;
+    total += value;
+  }
+
+  if (!Number.isFinite(total) || total <= 0) {
+    throw new Error("Neural model produced invalid prediction scores.");
+  }
+  for (let i = 0; i < probabilities.length; i++) probabilities[i] /= total;
+  return probabilities;
+}
+
+function predictNeuralToken(model, input) {
+  let activations = input;
+
+  for (let layerIndex = 0; layerIndex < model.layers.length; layerIndex++) {
+    const layer = model.layers[layerIndex];
+    const output = new Float32Array(layer.outputSize);
+    const isOutputLayer = layerIndex === model.layers.length - 1;
+
+    for (let out = 0; out < layer.outputSize; out++) {
+      let sum = layer.biases[out];
+      const weightOffset = out * layer.inputSize;
+      for (let inputIndex = 0; inputIndex < layer.inputSize; inputIndex++) {
+        sum += layer.weights[weightOffset + inputIndex] * activations[inputIndex];
+      }
+      output[out] = isOutputLayer ? sum : Math.max(0, sum);
+    }
+    activations = output;
+  }
+
+  return softmax(activations);
+}
+
+function collectRequiredNeuralWords(settings) {
+  const required = new Set();
+  for (const objectId of settings.objects) {
+    for (const word of (OBJECT_WORDS[objectId] || [])) required.add(word);
+  }
+  for (const word of (LOCATION_WORDS[settings.location] || [])) required.add(word);
+  return required;
+}
+
+function chooseNeuralToken(probabilities, model, settings, recentTokens, usedWords, requiredWords, allowEnd) {
+  const temperature = settings.level === "mild" ? 0.88 : settings.level === "nonsense" ? 1.08 : 1.28;
+  const candidates = [];
+
+  for (let i = 0; i < probabilities.length; i++) {
+    const token = model.vocabulary[i];
+    if (token === "<UNK>" || token === "<START>") continue;
+    if (token === "<END>" && !allowEnd) continue;
+
+    const isPunctuation = token === "<PERIOD>" || token === "<QUESTION>" || token === "<COMMA>" || token === "<THOUGHT>";
+    if (isPunctuation && recentTokens.length && 
+        ["<PERIOD>", "<QUESTION>", "<COMMA>", "<THOUGHT>"].includes(recentTokens[recentTokens.length - 1])) {
+      continue;
+    }
+
+    let score = Math.log(Math.max(probabilities[i], 1e-12)) / temperature;
+    if (recentTokens.slice(-4).includes(token)) score -= 0.65;
+    if (requiredWords.has(token) && !usedWords.has(token)) score += 0.95;
+    candidates.push({ token, score });
+  }
+
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => b.score - a.score);
+  const shortlist = candidates.slice(0, 32);
+  const maximum = shortlist[0].score;
+  const weights = shortlist.map((item) => Math.exp(item.score - maximum));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let pickValue = Math.random() * total;
+
+  for (let i = 0; i < shortlist.length; i++) {
+    pickValue -= weights[i];
+    if (pickValue <= 0) return shortlist[i].token;
+  }
+  return shortlist[shortlist.length - 1].token;
+}
+
+function renderNeuralTokens(tokens) {
+  let output = "";
+  for (const token of tokens) {
+    if (token === "<END>" || token === "<START>" || token === "<UNK>") continue;
+    if (token === "<THOUGHT>") {
+      output = output.replace(/[.!?]+$/, "");
+      if (output && !output.endsWith(",")) output += ",";
+      continue;
+    }
+    if (token === "<PERIOD>" || token === "<QUESTION>" || token === "<COMMA>") {
+      output = output.trimEnd();
+      output += token === "<PERIOD>" ? "." : token === "<QUESTION>" ? "?" : ",";
+      continue;
+    }
+    output += (output ? " " : "") + token;
+  }
+  return output.trim();
+}
+
+function buildNeuralMessage(model) {
+  const openingChoices = [...START_ANCHORS, ...(MOOD_ANCHORS[state.mood] || [])];
+  let opening = pick(openingChoices).toLowerCase().split(/\s+/);
+  opening = opening.map((word) => model.wordToIndex.has(word) ? word : "<UNK>");
+  if (opening.includes("<UNK>")) {
+    const fallbackWords = model.vocabulary.filter((word) => /^[a-z]+$/.test(word));
+    opening = fallbackWords.length >= 2 ? fallbackWords.slice(0, 2) : ["can", "you"];
+  }
+
+  const tokens = opening.slice();
+  const requiredWords = collectRequiredNeuralWords(state);
+  const usedWords = new Set(tokens);
+  const minimumWords = state.level === "mild" ? 12 : state.level === "nonsense" ? 14 : 16;
+  const maximumWords = Math.min(48, 25 + state.objects.length * 2 + (state.location && state.location !== "none" ? 3 : 0));
+  let generatedWords = tokens.length;
+  let sentenceStart = false;
+  let thoughtStart = false;
+  let previousPunctuation = false;
+
+  for (let step = 0; step < maximumWords + 12; step++) {
+    const input = encodeNeuralInput(
+      model, tokens, state, generatedWords, sentenceStart, thoughtStart, previousPunctuation
+    );
+    const probabilities = predictNeuralToken(model, input);
+    const next = chooseNeuralToken(
+      probabilities, model, state, tokens.slice(-4), usedWords, requiredWords, generatedWords >= minimumWords
+    );
+    if (!next) break;
+    if (next === "<END>") break;
+
+    tokens.push(next);
+    if (next === "<THOUGHT>") {
+      thoughtStart = true;
+      previousPunctuation = false;
+    } else if (next === "<PERIOD>" || next === "<QUESTION>") {
+      sentenceStart = true;
+      thoughtStart = false;
+      previousPunctuation = true;
+    } else if (next === "<COMMA>") {
+      previousPunctuation = true;
+    } else {
+      generatedWords++;
+      usedWords.add(next);
+      sentenceStart = false;
+      thoughtStart = false;
+      previousPunctuation = false;
+    }
+
+    if (generatedWords >= maximumWords) break;
+  }
+
+  return renderNeuralTokens(tokens);
+}
+
 function updateButton(button, selected) {
   button.setAttribute("aria-pressed", String(selected));
   button.classList.toggle("selected", selected);
@@ -453,6 +858,18 @@ document.querySelectorAll(".choice-grid").forEach((group) => {
     if (!button) return;
     const groupName = group.dataset.group;
     const value = button.dataset.value;
+
+    if (groupName === "engine") {
+      const previous = group.querySelector('[aria-pressed="true"]');
+      if (previous !== button) {
+        if (previous) updateButton(previous, false);
+        updateButton(button, true);
+        state.engine = value;
+        handleEngineSelection();
+      }
+      refreshReadyState();
+      return;
+    }
 
     if (groupName === "objects") {
       const index = state.objects.indexOf(value);
@@ -470,25 +887,70 @@ document.querySelectorAll(".choice-grid").forEach((group) => {
   });
 });
 
-function refreshReadyState() {
-  const ready = Boolean(state.level && state.topic && state.mood);
-  $("#generateButton").disabled = !ready;
-  $("#hint").textContent = ready
-    ? state.objects.length + " object" + (state.objects.length === 1 ? "" : "s") + " selected · " +
-      (state.location && state.location !== "none" ? "location added" : "no location") + " · ready to descend"
-    : "Choose a drowsiness level, topic, and mood to begin.";
+
+function handleEngineSelection() {
+  if (state.engine === "neural") {
+    setNeuralStatus(neuralModel ? "ready" : neuralStatus);
+    if (!neuralModel && neuralStatus !== "unavailable") ensureNeuralModel();
+  } else {
+    setNeuralStatus(neuralStatus);
+  }
+  refreshReadyState();
 }
 
-function generate() {
-  if (!state.level || !state.topic || !state.mood) return;
-  const result = sleepify(buildMessage(), state.level);
-  $("#message").textContent = result;
-  $("#message").classList.remove("placeholder");
-  $("#sleepStatus").textContent = state.level === "what"
-    ? "BRAIN CONNECTION LOST"
-    : state.level === "nonsense" ? "SIGNAL GETTING WEIRD" : "BARELY AWAKE";
-  $("#copyButton").disabled = false;
-  $("#hint").textContent = "Message generated. The keyboard may have its own plans.";
+function refreshReadyState(preserveHint = false) {
+  const settingsReady = Boolean(state.level && state.topic && state.mood);
+  const engineReady = state.engine === "algorithm" || neuralStatus === "ready";
+  $("#generateButton").disabled = !settingsReady || !engineReady || generationInProgress;
+
+  if (preserveHint) return;
+
+  if (!settingsReady) {
+    $("#hint").textContent = "Choose a drowsiness level, topic, and mood to begin.";
+  } else if (state.engine === "neural" && neuralStatus === "loading") {
+    $("#hint").textContent = "Loading the neural model automatically...";
+  } else if (state.engine === "neural" && neuralStatus !== "ready") {
+    $("#hint").textContent = "The neural model is not available in this build yet. Switch to Algorithm to generate text.";
+  } else {
+    $("#hint").textContent = state.objects.length + " object" + (state.objects.length === 1 ? "" : "s") + " selected · " +
+      (state.location && state.location !== "none" ? "location added" : "no location") + " · ready to descend";
+  }
+}
+
+async function generate() {
+  if (!state.level || !state.topic || !state.mood || generationInProgress) return;
+
+  generationInProgress = true;
+  refreshReadyState(true);
+
+  try {
+    let rawMessage;
+    if (state.engine === "neural") {
+      const model = await ensureNeuralModel();
+      if (!model) return;
+      rawMessage = buildNeuralMessage(model);
+    } else {
+      rawMessage = buildMessage();
+    }
+
+    const result = sleepify(rawMessage, state.level);
+    $("#message").textContent = result;
+    $("#message").classList.remove("placeholder");
+    $("#sleepStatus").textContent = state.engine === "neural"
+      ? "NEURAL SIGNAL GENERATED"
+      : state.level === "what"
+        ? "BRAIN CONNECTION LOST"
+        : state.level === "nonsense" ? "SIGNAL GETTING WEIRD" : "BARELY AWAKE";
+    $("#copyButton").disabled = false;
+    $("#hint").textContent = "Message generated. The keyboard may have its own plans.";
+  } catch (error) {
+    console.error("SleepText generation failed:", error);
+    $("#sleepStatus").textContent = "GENERATION ERROR";
+    $("#hint").textContent = "Something went wrong while generating. Try the other engine.";
+  } finally {
+    generationInProgress = false;
+    refreshReadyState(true);
+  }
 }
 
 $("#generateButton").addEventListener("click", generate);
