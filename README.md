@@ -8,7 +8,7 @@ Choose how drowsy the sender is, then choose a topic, optional objects, an optio
 
 - Three drowsiness levels: **Mild**, **Nonsense**, and **WHAT??**.
 - 15 topics, including gaming, school, animals, food, technology, family, music, sports, weather, travel, chores, shopping, and dreams.
-- 23 selectable objects, with multi-select support.
+- 24 selectable objects, with multi-select support.
 - 14 optional locations.
 - Seven moods: panicked, worried, neutral, happy, sad, scared, and angry.
 - Topic-specific phrase pools and multiple sentence structures.
