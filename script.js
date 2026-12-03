@@ -356,10 +356,10 @@ function scrambleChunk(text) {
 }
 
 function autocorrectSlip(text) {
-  const available = autocorrectPairs.filter(([from]) => new RegExp("\\\\b" + from + "\\\\b", "i").test(text));
+  const available = autocorrectPairs.filter(([from]) => new RegExp("\\b" + from + "\\b", "i").test(text));
   if (!available.length) return text;
   const pair = pick(available);
-  return text.replace(new RegExp("\\\\b" + pair[0] + "\\\\b", "i"), pair[1]);
+  return text.replace(new RegExp("\\b" + pair[0] + "\\b", "i"), pair[1]);
 }
 
 function sleepify(text, level) {
