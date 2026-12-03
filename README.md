@@ -1,8 +1,8 @@
 # SleepText
 
-A button-based, procedural sleep-text generator for GitHub Pages.
+A button-based, word-level trigram sleep-text generator for GitHub Pages.
 
-Choose how drowsy the sender is, then choose a topic, optional objects, an optional location, and a mood. SleepText combines those settings into a fresh message and simulates the mistakes of someone texting while half-asleep.
+Choose how drowsy the sender is, then choose a topic, optional objects, an optional location, and a mood. SleepText builds each message one word at a time from topic-specific word-transition patterns, then simulates the mistakes of someone texting while half-asleep.
 
 ## Features
 
@@ -12,7 +12,7 @@ Choose how drowsy the sender is, then choose a topic, optional objects, an optio
 - 14 optional locations.
 - Seven moods: panicked, worried, neutral, happy, sad, scared, and angry.
 - Topic-specific word-level trigram model and multiple sentence structures.
-- Sleep-typing effects: phonetic typos, adjacent-letter swaps, accidental repeated letters, dropped words, word duplication, merged words, broken-up words, autocorrect mistakes, and random letters inserted inside words.
+- Sleep-typing effects: phonetic typos, adjacent-letter swaps, accidental repeated letters, dropped words, word duplication, merged words, broken-up words, and random letters inserted inside words.
 - Different corruption profiles for each drowsiness level.
 - Copy generated messages to the clipboard.
 - Responsive layout for phones and desktops.
