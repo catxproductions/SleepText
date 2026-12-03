@@ -278,7 +278,19 @@ function buildMessage() {
   const topic = state.topic === "random"
     ? pick(Object.keys(TOPIC_CORPUS).filter((key) => key !== "random"))
     : state.topic;
-  const model = trainWordModel(GENERAL_CORPUS + ". " + TOPIC_CORPUS[topic]);
+  // Keep each generation scoped to its chosen topic. The old global corpus
+  // mixed every location and object into every topic, which caused drift.
+  const scopedCorpus = [TOPIC_CORPUS[topic]];
+  for (const objectId of state.objects) {
+    const objectWord = (OBJECT_WORDS[objectId] || [])[0];
+    if (objectWord) scopedCorpus.push("the " + objectWord + " was here beside the table");
+  }
+  for (const locationWord of (LOCATION_WORDS[state.location] || []).slice(0, 1)) {
+    scopedCorpus.push("we were in the " + locationWord + " and stayed near the door");
+  }
+  const moodWords = MOOD_WORDS[state.mood] || [];
+  if (moodWords.length) scopedCorpus.push("the message felt " + moodWords.slice(0, 3).join(" ") + " tonight");
+  const model = trainWordModel(scopedCorpus.join(". "));
   const boosts = contextBoosts();
   const openingChoices = [...START_ANCHORS, ...(MOOD_ANCHORS[state.mood] || [])];
   const opening = pick(openingChoices);
