@@ -159,7 +159,34 @@
       </div>
       <p class="hint" id="hint">Choose a drowsiness level, topic, and mood to begin.</p>
     </section>
-    <footer><span>SleepText v1.2</span><span>Word-level trigram generator · 100% local</span></footer>
+
+    <section class="panel training-panel" aria-label="Personal training">
+      <div class="training-heading">
+        <div>
+          <p class="training-kicker">PERSONAL MODEL LAB</p>
+          <h2>Teach SleepText your style</h2>
+          <p class="training-intro">Add examples of the messages you want it to learn from. Your personal training stays on this device.</p>
+        </div>
+        <button class="secondary-button training-toggle" id="trainingToggle" type="button" aria-expanded="false" aria-controls="trainingWorkspace">OPEN TRAINING MODE</button>
+      </div>
+      <div class="training-workspace" id="trainingWorkspace" hidden>
+        <div class="training-notice">
+          <span class="training-notice-dot" aria-hidden="true"></span>
+          <p><strong>Private by default.</strong> Examples are saved in this browser only. They do not overwrite the official SleepText model or affect other users.</p>
+        </div>
+        <label class="training-label" for="trainingExample">A message you want it to learn</label>
+        <textarea id="trainingExample" maxlength="500" rows="3" placeholder="Example: the cat is waiting for the computer to wake up"></textarea>
+        <p class="training-guidance">Choose the topic, mood, and drowsiness level above before teaching an example. SleepText uses those settings as its learning context.</p>
+        <div class="training-actions">
+          <button class="generate-button" id="teachExampleButton" type="button">TEACH THIS EXAMPLE <span>↗</span></button>
+          <button class="secondary-button" id="exportTrainingButton" type="button">EXPORT MY DATA</button>
+          <button class="secondary-button danger-button" id="resetTrainingButton" type="button">RESET</button>
+        </div>
+        <p class="training-status" id="trainingStatus" aria-live="polite">No personal examples added yet.</p>
+        <p class="training-footnote">Training uses a local word-transition memory to personalize next-word predictions. It is separate from the shared base network and can be cleared or exported at any time.</p>
+      </div>
+    </section>
+    <footer><span>SleepText v1.3</span><span>Word-level trigram generator · 100% local</span></footer>
   </main>
 </body>
 </html>
