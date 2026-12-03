@@ -751,7 +751,7 @@ function chooseNeuralToken(probabilities, model, settings, recentTokens, usedWor
 
   for (let i = 0; i < probabilities.length; i++) {
     const token = model.vocabulary[i];
-    if (token === "<UNK>" || token === "<START>") continue;
+    if (token === "<UNK>" || token === "<START>" || token.startsWith("<UNUSED_")) continue;
     if (token === "<END>" && !allowEnd) continue;
 
     const isPunctuation = token === "<PERIOD>" || token === "<QUESTION>" || token === "<COMMA>" || token === "<THOUGHT>";
