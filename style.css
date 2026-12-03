@@ -210,3 +210,29 @@ footer{display:flex;justify-content:space-between;gap:12px;padding:18px 4px 0;co
     text-align: left;
   }
 }
+
+
+/* Personal training workspace */
+.training-panel{margin-top:18px;padding:22px 25px;background:linear-gradient(145deg,#201c2a,#191722)}
+.training-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.training-kicker{margin:0 0 7px;color:#c49ac7;font:700 9px ui-monospace,SFMono-Regular,monospace;letter-spacing:.14em}
+.training-heading h2{margin:0;color:#f4effa;font-size:18px;letter-spacing:-.025em}
+.training-intro{max-width:560px;margin:7px 0 0;color:#a59cb2;font-size:11px;line-height:1.55}
+.training-toggle{flex:0 0 auto;min-height:42px;font-size:9px}
+.training-workspace{margin-top:20px;padding-top:19px;border-top:1px solid #ffffff13}
+.training-workspace[hidden]{display:none}
+.training-notice{display:flex;gap:10px;align-items:flex-start;margin-bottom:18px;padding:12px 13px;border:1px solid #4a604f;border-radius:10px;background:#202d28}
+.training-notice-dot{width:7px;height:7px;flex:0 0 7px;margin-top:5px;border-radius:50%;background:#9de2bf}
+.training-notice p{margin:0;color:#b8c9bd;font-size:10px;line-height:1.55}
+.training-notice strong{color:#d9f0e1}
+.training-label{display:block;margin-bottom:8px;color:#e8e1f1;font-size:11px;font-weight:700}
+#trainingExample{display:block;width:100%;min-height:88px;resize:vertical;padding:12px 13px;border:1px solid #484054;border-radius:10px;outline:none;background:#13111a;color:#f1eafa;font:12px/1.55 ui-monospace,SFMono-Regular,monospace}
+#trainingExample::placeholder{color:#696276}
+#trainingExample:focus{border-color:#b69cff;box-shadow:0 0 0 3px #b69cff20}
+.training-guidance,.training-footnote{margin:8px 0 0;color:#898196;font-size:10px;line-height:1.5}
+.training-actions{display:flex;gap:8px;margin-top:14px}
+.training-actions .generate-button{min-height:42px;flex:1;font-size:9px}
+.training-actions .secondary-button{min-height:42px;min-width:105px;font-size:9px}
+.danger-button{color:#e7b5bd;border-color:#63404a;background:#34232b}
+.training-status{margin:12px 0 0;color:#c5b8d9;font-size:10px;text-align:center}
+@media(max-width:650px){.training-panel{padding:19px 16px}.training-heading{align-items:flex-start;flex-direction:column}.training-toggle{width:100%}.training-actions{flex-direction:column}.training-actions .secondary-button{width:100%}}
