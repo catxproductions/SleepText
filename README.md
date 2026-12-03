@@ -11,7 +11,9 @@ Choose how drowsy the sender is, then choose a topic, optional objects, an optio
 - 24 selectable objects, with multi-select support.
 - 14 optional locations.
 - Seven moods: panicked, worried, neutral, happy, sad, scared, and angry.
-- Topic-specific word-level trigram model and multiple sentence structures.
+- A trigram Markov model that predicts each next word from the previous two words.
+- Deliberate opening and transition anchors such as “can you,” “when will,” and “tell the.”
+- Topic corpora plus weighted influence from selected objects, locations, and moods.
 - Sleep-typing effects: phonetic typos, adjacent-letter swaps, accidental repeated letters, dropped words, word duplication, merged words, broken-up words, and random letters inserted inside words.
 - Different corruption profiles for each drowsiness level.
 - Copy generated messages to the clipboard.
