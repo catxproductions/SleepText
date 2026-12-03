@@ -172,7 +172,9 @@ const locationText = {
 const fallbackObjects = ["my blanket", "the phone", "the wall", "the pillow", "the window", "my other sock"];
 const autocorrectPairs = [
   ["goodnight", "good knight"], ["where", "wear"], ["their", "there"], ["tomorrow", "to marrow"],
-  ["something", "some thing"], ["alright", "a light"], ["probably", "probly"], ["because", "becuz"]
+  ["something", "some thing"], ["alright", "a light"], ["probably", "probly"], ["because", "becuz"],
+  ["the", "teh"], ["you", "yuo"], ["your", "you're"], ["right", "write"], ["here", "hear"],
+  ["one", "won"], ["with", "witch"], ["to", "too"], ["night", "knight"]
 ];
 const strayLetters = ["x", "y", "q", "z", "k", "Y", "X", "h", "m"];
 const nonsenseFragments = [
@@ -232,6 +234,9 @@ function buildMessage() {
     message += " and " + extra + " is also there";
   }
   if (chance(0.34)) message += " " + pick(topic.extras);
+  if (chance(0.44) && !moodText[state.mood].some((lead) => message.toLowerCase().startsWith(lead.toLowerCase()))) {
+    message = pick(moodText[state.mood]) + " " + message;
+  }
   return message.replace(/\s+/g, " ").trim();
 }
 
@@ -351,11 +356,10 @@ function scrambleChunk(text) {
 }
 
 function autocorrectSlip(text) {
-  const pair = pick(autocorrectPairs);
-  const lower = text.toLowerCase();
-  if (!lower.includes(pair[0])) return text;
-  const index = lower.indexOf(pair[0]);
-  return text.slice(0, index) + pair[1] + text.slice(index + pair[0].length);
+  const available = autocorrectPairs.filter(([from]) => new RegExp("\\\\b" + from + "\\\\b", "i").test(text));
+  if (!available.length) return text;
+  const pair = pick(available);
+  return text.replace(new RegExp("\\\\b" + pair[0] + "\\\\b", "i"), pair[1]);
 }
 
 function sleepify(text, level) {
