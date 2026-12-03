@@ -140,22 +140,43 @@ const MOOD_ANCHORS = {
 };
 
 const OBJECT_WORDS = {
-  cat: ["cat"], dog: ["dog"], computer: ["computer", "pc"],
-  phone: ["phone"], banana: ["banana"], chair: ["chair"],
-  spoon: ["spoon"], submarine: ["submarine"], fridge: ["fridge", "refrigerator"],
-  keyboard: ["keyboard"], door: ["door"], sock: ["sock"],
-  toaster: ["toaster"], fish: ["fish"], pillow: ["pillow"],
-  lamp: ["lamp"], remote: ["remote"], backpack: ["backpack"],
-  bicycle: ["bicycle", "bike"], pizza: ["pizza"], clock: ["clock"],
-  umbrella: ["umbrella"], book: ["book"], trophy: ["trophy"]
+  cat: ["cat","thing tht does meow"], 
+  dog: ["dog"], 
+  computer: ["computer", "pc","la puter"],
+  phone: ["phone"], 
+  banana: ["banana","long yellow thing","yellow thing"], 
+  chair: ["chair","sit thing"],
+  spoon: ["spoon"], 
+  submarine: ["submarine","water car"], 
+  fridge: ["fridge", "refrigerator","the cold box"],
+  keyboard: ["keyboard"], 
+  door: ["door"], sock: ["sock"],
+  toaster: ["toaster","the hot bread thing"], 
+  fish: ["fish"], 
+  pillow: ["pillow"],
+  lamp: ["lamp"], 
+  remote: ["remote"], 
+  backpack: ["backpack"],
+  bicycle: ["bicycle", "bike"], 
+  pizza: ["pizza"], 
+  clock: ["clock"],
+  umbrella: ["umbrella"], 
+  book: ["book"], 
+  trophy: ["trophy"]
 };
 
 const LOCATION_WORDS = {
-  bedroom: ["bedroom", "bed"], kitchen: ["kitchen"], basement: ["basement"],
-  school: ["school", "classroom"], outside: ["outside", "yard"],
-  underwater: ["underwater", "ocean"], bathroom: ["bathroom"],
-  garage: ["garage"], mall: ["mall"], forest: ["forest", "trees"],
-  beach: ["beach"], rooftop: ["rooftop"], spaceship: ["spaceship", "orbit"],
+  bedroom: ["bedroom", "bed","sleep room","room"], 
+  kitchen: ["kitchen"], basement: ["basement","under room", "under the house"],
+  school: ["school", "classroom","the torture hall"], 
+  outside: ["outside", "yard","front yard","the grass"],
+  underwater: ["underwater", "ocean","the water place"], 
+  bathroom: ["bathroom","stinky water place"],
+  garage: ["garage","the car room"], 
+  mall: ["mall", "store shop","buy place" , "ThE buy place","the buy place"], 
+  forest: ["forest", "trees", "tree place", "the wood with leaf"],
+  beach: ["beach", "the sandy water place", "sandwater"], 
+  rooftop: ["rooftop"], spaceship: ["spaceship", "orbit"],
   none: []
 };
 
