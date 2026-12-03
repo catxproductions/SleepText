@@ -745,13 +745,13 @@ function collectRequiredNeuralWords(settings) {
   return required;
 }
 
-function chooseNeuralToken(probabilities, model, settings, recentTokens, usedWords, requiredWords, allowEnd) {
+function chooseNeuralToken(probabilities, model, settings, recentTokens, usedWords, requiredWords, allowEnd, personalBoosts = new Map()) {
   const temperature = settings.level === "mild" ? 0.88 : settings.level === "nonsense" ? 1.08 : 1.28;
   const candidates = [];
 
   for (let i = 0; i < probabilities.length; i++) {
     const token = model.vocabulary[i];
-    if (token === "<UNK>" || token === "<START>" || token.startsWith("<UNUSED_")) continue;
+    if (token === "<UNK>" || token === "<START>" || token === "<THOUGHT>" || token.startsWith("<UNUSED_")) continue;
     if (token === "<END>" && !allowEnd) continue;
 
     const isPunctuation = token === "<PERIOD>" || token === "<QUESTION>" || token === "<COMMA>" || token === "<THOUGHT>";
@@ -761,6 +761,7 @@ function chooseNeuralToken(probabilities, model, settings, recentTokens, usedWor
     }
 
     let score = Math.log(Math.max(probabilities[i], 1e-12)) / temperature;
+    if (personalBoosts.has(token)) score += Math.log(personalBoosts.get(token));
     if (recentTokens.slice(-4).includes(token)) score -= 0.65;
     if (requiredWords.has(token) && !usedWords.has(token)) score += 0.95;
     candidates.push({ token, score });
@@ -824,8 +825,9 @@ function buildNeuralMessage(model) {
       model, tokens, state, generatedWords, sentenceStart, thoughtStart, previousPunctuation
     );
     const probabilities = predictNeuralToken(model, input);
+    const personalBoosts = getPersonalTokenBoosts(tokens, model, state);
     const next = chooseNeuralToken(
-      probabilities, model, state, tokens.slice(-4), usedWords, requiredWords, generatedWords >= minimumWords
+      probabilities, model, state, tokens.slice(-4), usedWords, requiredWords, generatedWords >= minimumWords, personalBoosts
     );
     if (!next) break;
     if (next === "<END>") break;
@@ -853,6 +855,163 @@ function buildNeuralMessage(model) {
 
   return renderNeuralTokens(tokens);
 }
+
+
+/* Personal training: a per-browser next-token adaptation layer.
+ * Published network weights remain immutable; user examples create
+ * local word-transition counts that bias matching neural predictions.
+ */
+const PERSONAL_TRAINING_KEY = "sleeptext.personal-training.v1";
+const MAX_PERSONAL_EXAMPLES = 250;
+let personalTrainingExamples = loadPersonalTraining();
+
+function loadPersonalTraining() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PERSONAL_TRAINING_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((item) => item && typeof item.text === "string" &&
+      typeof item.topic === "string" && typeof item.mood === "string" &&
+      typeof item.level === "string").slice(-MAX_PERSONAL_EXAMPLES);
+  } catch (error) {
+    console.warn("Could not load personal SleepText training:", error);
+    return [];
+  }
+}
+
+function savePersonalTraining() {
+  try {
+    localStorage.setItem(PERSONAL_TRAINING_KEY, JSON.stringify(personalTrainingExamples));
+    updateTrainingStatus();
+    return true;
+  } catch (error) {
+    console.warn("Could not save personal SleepText training:", error);
+    $("#trainingStatus").textContent = "Storage is unavailable or full. Export or remove some examples.";
+    return false;
+  }
+}
+
+function neuralTrainingTokens(text, model) {
+  const raw = text.toLowerCase().match(/[a-z']+|[.!?,]/g) || [];
+  const special = { ".": "<PERIOD>", "!": "<PERIOD>", "?": "<QUESTION>", ",": "<COMMA>" };
+  return raw.map((token) => {
+    const mapped = special[token] || token;
+    return model.wordToIndex.has(mapped) ? mapped : "<UNK>";
+  });
+}
+
+function getPersonalTokenBoosts(context, model, settings) {
+  if (!personalTrainingExamples.length || context.length < 2) return new Map();
+  const previous = context[context.length - 2];
+  const current = context[context.length - 1];
+  const counts = new Map();
+  let total = 0;
+
+  for (const example of personalTrainingExamples) {
+    const contextMatch =
+      (example.topic === settings.topic || example.topic === "random") &&
+      example.mood === settings.mood &&
+      example.level === settings.level &&
+      (example.location || "none") === (settings.location || "none") &&
+      JSON.stringify([...(example.objects || [])].sort()) === JSON.stringify([...(settings.objects || [])].sort());
+    if (!contextMatch) continue;
+
+    const tokens = neuralTrainingTokens(example.text, model);
+    const sequence = ["<START>", "<START>", ...tokens, "<END>"];
+    for (let i = 2; i < sequence.length; i++) {
+      if (sequence[i - 2] !== previous || sequence[i - 1] !== current) continue;
+      const target = sequence[i];
+      if (target === "<END>" || target === "<UNK>" || target.startsWith("<UNUSED_")) continue;
+      counts.set(target, (counts.get(target) || 0) + 1);
+      total++;
+    }
+  }
+
+  const boosts = new Map();
+  for (const [token, count] of counts) {
+    boosts.set(token, 1 + Math.min(2.5, count / Math.max(1, total) * 8));
+  }
+  return boosts;
+}
+
+function updateTrainingStatus(message) {
+  const status = $("#trainingStatus");
+  if (!status) return;
+  if (message) status.textContent = message;
+  else {
+    const count = personalTrainingExamples.length;
+    status.textContent = count
+      ? count + " personal example" + (count === 1 ? "" : "s") + " saved on this device."
+      : "No personal examples added yet.";
+  }
+  $("#exportTrainingButton").disabled = personalTrainingExamples.length === 0;
+  $("#resetTrainingButton").disabled = personalTrainingExamples.length === 0;
+}
+
+$("#trainingToggle")?.addEventListener("click", () => {
+  const workspace = $("#trainingWorkspace");
+  const open = workspace.hidden;
+  workspace.hidden = !open;
+  $("#trainingToggle").setAttribute("aria-expanded", String(open));
+  $("#trainingToggle").textContent = open ? "CLOSE TRAINING MODE" : "OPEN TRAINING MODE";
+  if (open) $("#trainingExample").focus();
+});
+
+$("#teachExampleButton")?.addEventListener("click", () => {
+  const text = $("#trainingExample").value.trim();
+  const words = text.match(/[a-z']+/gi) || [];
+  if (!state.topic || !state.mood || !state.level) {
+    updateTrainingStatus("Choose a topic, mood, and drowsiness level above first.");
+    return;
+  }
+  if (words.length < 3) {
+    updateTrainingStatus("Add a message with at least three words so it has useful transitions to learn.");
+    return;
+  }
+
+  personalTrainingExamples.push({
+    text: text.slice(0, 500),
+    topic: state.topic,
+    mood: state.mood,
+    level: state.level,
+    location: state.location || "none",
+    objects: [...state.objects],
+    createdAt: new Date().toISOString()
+  });
+  personalTrainingExamples = personalTrainingExamples.slice(-MAX_PERSONAL_EXAMPLES);
+  if (savePersonalTraining()) {
+    $("#trainingExample").value = "";
+    updateTrainingStatus("Example learned. Add more examples to shape your personal style.");
+  }
+});
+
+$("#exportTrainingButton")?.addEventListener("click", () => {
+  if (!personalTrainingExamples.length) return;
+  const payload = { format: "sleeptext-personal-training-v1", exportedAt: new Date().toISOString(), examples: personalTrainingExamples };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "sleeptext-my-training.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  updateTrainingStatus("Your personal examples were exported.");
+});
+
+$("#resetTrainingButton")?.addEventListener("click", () => {
+  if (!personalTrainingExamples.length) return;
+  if (!window.confirm("Clear all personal SleepText training saved on this device?")) return;
+  personalTrainingExamples = [];
+  try {
+    localStorage.removeItem(PERSONAL_TRAINING_KEY);
+    updateTrainingStatus("Personal training cleared. The official model was not changed.");
+  } catch (error) {
+    updateTrainingStatus("Could not clear browser storage.");
+  }
+});
+
+updateTrainingStatus();
 
 function updateButton(button, selected) {
   button.setAttribute("aria-pressed", String(selected));
