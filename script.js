@@ -10,7 +10,7 @@ const randomInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + mi
  * word from the previous two words. The only deliberately fixed text
  * is the small collection of opening and transition anchors.
  */
-const TOPIC_CORPUS = {
+const TOPIC_CROPUS = {
   gaming: [
     "the game was loading another level while the player waited beside the menu",
     "the server kept sending messages about a map that nobody remembered opening",
@@ -90,6 +90,7 @@ const TOPIC_CORPUS = {
   ].join(". "),
   chores: [
     "the laundry was waiting beside the washing machine and the basket was full",
+    "the laundry ate me and the banana watched it happen with look of terrible day",
     "the dishes were near the sink while the broom rested against the wall",
     "someone moved the vacuum into another room before the floor was clean",
     "the missing sock appeared beside the towels after the washing machine stopped",
