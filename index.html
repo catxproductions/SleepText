@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111018">
-  <meta name="description" content="A procedural sleep-text generator. Pick a vibe and see what your half-asleep brain sends.">
+  <meta name="description" content="A button-based sleep-text generator. Choose a topic, objects, place, and mood to generate gloriously sleepy messages.">
   <title>SleepText — Your brain has left the chat</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
@@ -33,7 +33,7 @@
       <div class="divider"></div>
       <div class="section-heading">
         <span class="step">02</span>
-        <div><h2>What's the topic?</h2><p>Pick the general subject.</p></div>
+        <div><h2>What's the topic?</h2><p>Pick the general subject. Each topic has its own pool of ideas.</p></div>
       </div>
       <div class="choice-grid topic-grid" data-group="topic" role="group" aria-label="Topic">
         <button class="choice" data-value="gaming" aria-pressed="false">🎮 Gaming</button>
@@ -42,6 +42,13 @@
         <button class="choice" data-value="food" aria-pressed="false">🍕 Food</button>
         <button class="choice" data-value="technology" aria-pressed="false">💻 Technology</button>
         <button class="choice" data-value="friends" aria-pressed="false">🧍 Friends</button>
+        <button class="choice" data-value="family" aria-pressed="false">🏠 Family</button>
+        <button class="choice" data-value="music" aria-pressed="false">🎧 Music</button>
+        <button class="choice" data-value="sports" aria-pressed="false">⚽ Sports</button>
+        <button class="choice" data-value="weather" aria-pressed="false">🌧️ Weather</button>
+        <button class="choice" data-value="travel" aria-pressed="false">🚗 Travel</button>
+        <button class="choice" data-value="chores" aria-pressed="false">🧹 Chores</button>
+        <button class="choice" data-value="shopping" aria-pressed="false">🛒 Shopping</button>
         <button class="choice" data-value="dreams" aria-pressed="false">💭 Dreams</button>
         <button class="choice" data-value="random" aria-pressed="false">🎲 Random</button>
       </div>
@@ -49,11 +56,13 @@
       <div class="divider"></div>
       <div class="section-heading">
         <span class="step">03</span>
-        <div><h2>Add some objects <span class="optional">OPTIONAL · MULTI-SELECT</span></h2><p>Pick a few things to confuse the message.</p></div>
+        <div><h2>Add some objects <span class="optional">OPTIONAL · MULTI-SELECT</span></h2><p>Pick any number. The generator will work them into the message.</p></div>
       </div>
       <div class="choice-grid object-grid" data-group="objects" role="group" aria-label="Objects">
         <button class="choice" data-value="cat" aria-pressed="false">🐈 Cat</button>
+        <button class="choice" data-value="dog" aria-pressed="false">🐕 Dog</button>
         <button class="choice" data-value="computer" aria-pressed="false">🖥️ Computer</button>
+        <button class="choice" data-value="phone" aria-pressed="false">📱 Phone</button>
         <button class="choice" data-value="banana" aria-pressed="false">🍌 Banana</button>
         <button class="choice" data-value="chair" aria-pressed="false">🪑 Chair</button>
         <button class="choice" data-value="spoon" aria-pressed="false">🥄 Spoon</button>
@@ -64,6 +73,16 @@
         <button class="choice" data-value="sock" aria-pressed="false">🧦 Sock</button>
         <button class="choice" data-value="toaster" aria-pressed="false">🍞 Toaster</button>
         <button class="choice" data-value="fish" aria-pressed="false">🐟 Fish</button>
+        <button class="choice" data-value="pillow" aria-pressed="false">🛏️ Pillow</button>
+        <button class="choice" data-value="lamp" aria-pressed="false">💡 Lamp</button>
+        <button class="choice" data-value="remote" aria-pressed="false">📺 Remote</button>
+        <button class="choice" data-value="backpack" aria-pressed="false">🎒 Backpack</button>
+        <button class="choice" data-value="bicycle" aria-pressed="false">🚲 Bicycle</button>
+        <button class="choice" data-value="pizza" aria-pressed="false">🍕 Pizza</button>
+        <button class="choice" data-value="clock" aria-pressed="false">🕒 Clock</button>
+        <button class="choice" data-value="umbrella" aria-pressed="false">☂️ Umbrella</button>
+        <button class="choice" data-value="book" aria-pressed="false">📖 Book</button>
+        <button class="choice" data-value="trophy" aria-pressed="false">🏆 Trophy</button>
       </div>
 
       <div class="divider"></div>
@@ -78,6 +97,13 @@
         <button class="choice" data-value="school" aria-pressed="false">🏫 School</button>
         <button class="choice" data-value="outside" aria-pressed="false">🌙 Outside</button>
         <button class="choice" data-value="underwater" aria-pressed="false">🌊 Underwater</button>
+        <button class="choice" data-value="bathroom" aria-pressed="false">🛁 Bathroom</button>
+        <button class="choice" data-value="garage" aria-pressed="false">🚗 Garage</button>
+        <button class="choice" data-value="mall" aria-pressed="false">🏬 Mall</button>
+        <button class="choice" data-value="forest" aria-pressed="false">🌲 Forest</button>
+        <button class="choice" data-value="beach" aria-pressed="false">🏖️ Beach</button>
+        <button class="choice" data-value="rooftop" aria-pressed="false">🏙️ Rooftop</button>
+        <button class="choice" data-value="spaceship" aria-pressed="false">🛸 Spaceship</button>
         <button class="choice" data-value="none" aria-pressed="false">❔ Nowhere / ???</button>
       </div>
 
@@ -99,14 +125,14 @@
 
     <section class="panel output-panel" aria-label="Generated sleep text">
       <div class="output-topline"><span class="live-dot"></span> OUTGOING MESSAGE <span class="sleep-status" id="sleepStatus">AWAITING BRAIN ACTIVITY</span></div>
-      <div class="message" id="message" aria-live="polite">your sleep text will appear here when ur ready</div>
+      <div class="message placeholder" id="message" aria-live="polite">your sleep text will appear here when ur ready</div>
       <div class="output-actions">
         <button class="generate-button" id="generateButton" disabled>GENERATE SLEEP TEXT <span>↗</span></button>
-        <button class="secondary-button" id="copyButton" disabled> COPY </button>
+        <button class="secondary-button" id="copyButton" disabled>COPY</button>
       </div>
       <p class="hint" id="hint">Choose a drowsiness level, topic, and mood to begin.</p>
     </section>
-    <footer><span>SleepText v1.0</span><span>100% locally generated · 0% coherent</span></footer>
+    <footer><span>SleepText v1.1</span><span>100% locally generated · 0% coherent</span></footer>
   </main>
 </body>
 </html>
