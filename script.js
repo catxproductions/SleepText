@@ -903,8 +903,8 @@ function getPersonalTokenBoosts(context, model, settings) {
   if (!personalTrainingExamples.length || context.length < 2) return new Map();
   const previous = context[context.length - 2];
   const current = context[context.length - 1];
-  const counts = new Map();
-  let total = 0;
+  const exactCounts = new Map();
+  const fallbackCounts = new Map();
 
   for (const example of personalTrainingExamples) {
     const contextMatch =
@@ -918,14 +918,20 @@ function getPersonalTokenBoosts(context, model, settings) {
     const tokens = neuralTrainingTokens(example.text, model);
     const sequence = ["<START>", "<START>", ...tokens, "<END>"];
     for (let i = 2; i < sequence.length; i++) {
-      if (sequence[i - 2] !== previous || sequence[i - 1] !== current) continue;
+      if (sequence[i - 1] !== current) continue;
       const target = sequence[i];
       if (target === "<END>" || target === "<UNK>" || target.startsWith("<UNUSED_")) continue;
-      counts.set(target, (counts.get(target) || 0) + 1);
-      total++;
+      fallbackCounts.set(target, (fallbackCounts.get(target) || 0) + 1);
+      if (sequence[i - 2] === previous) {
+        exactCounts.set(target, (exactCounts.get(target) || 0) + 1);
+      }
     }
   }
 
+  // Prefer exact trigram matches. If an example does not contain that exact
+  // pair, fall back to the current word's learned next-word distribution.
+  const counts = exactCounts.size ? exactCounts : fallbackCounts;
+  const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
   const boosts = new Map();
   for (const [token, count] of counts) {
     boosts.set(token, 1 + Math.min(2.5, count / Math.max(1, total) * 8));
@@ -995,7 +1001,7 @@ $("#exportTrainingButton")?.addEventListener("click", () => {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   updateTrainingStatus("Your personal examples were exported.");
 });
 
