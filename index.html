@@ -21,6 +21,33 @@
 
     <section class="panel controls" aria-label="Message settings">
       <div class="section-heading">
+        <span class="step">00</span>
+        <div><h2>Choose your engine</h2><p>Pick how SleepText should construct your message.</p></div>
+      </div>
+      <div class="choice-grid engine-grid" data-group="engine" role="group" aria-label="Generation engine" aria-describedby="engineHelp">
+        <button class="choice engine-choice" type="button" data-value="algorithm" aria-pressed="true">
+          <span class="engine-card-top">
+            <span class="engine-mark algorithm-mark" aria-hidden="true">A</span>
+            <span class="engine-badge ready-badge">READY</span>
+          </span>
+          <span class="engine-title">Algorithm</span>
+          <span class="engine-description">Builds messages with word-level trigram transitions. Lightweight and ready instantly.</span>
+          <span class="engine-card-bottom"><span>CLASSIC GENERATOR</span><span aria-hidden="true">↗</span></span>
+        </button>
+        <button class="choice engine-choice neural-choice" type="button" data-value="neural" aria-pressed="false">
+          <span class="engine-card-top">
+            <span class="engine-mark neural-mark" aria-hidden="true">✳</span>
+            <span class="engine-badge neural-badge">AUTO-LOAD</span>
+          </span>
+          <span class="engine-title">Neural Network</span>
+          <span class="engine-description">Predicts each next word using a trained neural network. The model loads automatically — no setup needed.</span>
+          <span class="engine-card-bottom"><span>NEURAL ENGINE</span><span aria-hidden="true">✧</span></span>
+        </button>
+      </div>
+      <p class="engine-help" id="engineHelp"><span class="engine-help-dot" aria-hidden="true"></span>Both engines use the same settings. Just choose one and generate.</p>
+
+      <div class="divider"></div>
+      <div class="section-heading">
         <span class="step">01</span>
         <div><h2>How asleep are we?</h2><p>Choose your drowsiness level.</p></div>
       </div>
